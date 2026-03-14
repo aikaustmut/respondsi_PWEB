@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CRUD Peminjaman Buku</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{background:#f1f5f9;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:50;}
+.modal-overlay.active{display:flex;align-items:center;justify-content:center;}
+</style>
+
+</head>
+
+<body class="min-h-screen font-sans">
+
+<!-- HEADER -->
+<header class="bg-green-900 text-white shadow-lg">
+<div class="max-w-5xl mx-auto px-4 py-4">
+<h1 class="text-xl font-bold">Peminjaman Buku Perpustakaan</h1>
+<p class="text-green-200 text-sm">Sistem Perpustakaan</p>
+</div>
+</header>
+
+<!-- MAIN -->
+<main class="max-w-5xl mx-auto px-4 py-6">
+
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-lg font-semibold text-gray-700">Daftar Peminjaman</h2>
+
+<button onclick="openModal()"
+class="bg-yellow-400 hover:bg-yellow-500 text-green-900 font-bold px-4 py-2 rounded-lg shadow">
++ Tambah Peminjaman
+</button>
+
+</div>
+
+<!-- TABLE -->
+
+<div class="bg-white rounded-xl shadow overflow-hidden">
+
+<table class="w-full text-sm text-left">
+
+<thead class="bg-green-900 text-white text-xs uppercase">
+<tr>
+
+<th class="px-4 py-3">No</th>
+<th class="px-4 py-3">Nama Peminjam</th>
+<th class="px-4 py-3">Judul Buku</th>
+<th class="px-4 py-3">Tanggal Pinjam</th>
+<th class="px-4 py-3">Tanggal Kembali</th>
+<th class="px-4 py-3 text-center">Aksi</th>
+
+</tr>
+</thead>
+
+<tbody id="tableBody">
+<tr>
+<td colspan="6" class="text-center py-8 text-gray-400">Memuat data...</td>
+</tr>
+</tbody>
+
+</table>
+
+</div>
+
+</main>
+
+
+<!-- MODAL FORM -->
+
+<div class="modal-overlay" id="modalOverlay">
+
+<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+
+<h3 class="text-lg font-bold text-green-900 mb-5" id="modalTitle">
+Tambah Peminjaman
+</h3>
+
+<div class="space-y-4">
+
+<div>
+<label class="text-xs font-semibold">Nama Peminjam</label>
+<input id="fNama"
+class="w-full border rounded-lg px-3 py-2"/>
+</div>
+
+<div>
+<label class="text-xs font-semibold">Judul Buku</label>
+<input id="fBuku"
+class="w-full border rounded-lg px-3 py-2"/>
+</div>
+
+<div>
+<label class="text-xs font-semibold">Tanggal Pinjam</label>
+<input type="date" id="fPinjam"
+class="w-full border rounded-lg px-3 py-2"/>
+</div>
+
+<div>
+<label class="text-xs font-semibold">Tanggal Kembali</label>
+<input type="date" id="fKembali"
+class="w-full border rounded-lg px-3 py-2"/>
+</div>
+
+</div>
+
+<div class="flex gap-3 mt-6">
+
+<button onclick="closeModal()"
+class="flex-1 border py-2 rounded-lg">
+Batal
+</button>
+
+<button onclick="submitForm()"
+class="flex-1 bg-green-900 text-white py-2 rounded-lg">
+Simpan
+</button>
+
+</div>
+
+</div>
+</div>
+
+
+<script>
+
+const API = "http://localhost:3000/api/peminjaman";
+
+let editId = null;
+
+async function loadData(){
+
+const res = await fetch(API);
+const json = await res.json();
+
+renderTable(json.data);
+
+}
+
+function renderTable(data){
+
+const tbody = document.getElementById("tableBody");
+
+tbody.innerHTML = data.map((d,i)=>`
+
+<tr>
+
+<td class="px-4 py-3">${i+1}</td>
+<td class="px-4 py-3">${d.nama}</td>
+<td class="px-4 py-3">${d.buku}</td>
+<td class="px-4 py-3">${d.tgl_pinjam}</td>
+<td class="px-4 py-3">${d.tgl_kembali}</td>
+
+<td class="px-4 py-3 text-center">
+
+<button onclick="openEdit(${d.id})"
+class="bg-yellow-400 px-3 py-1 rounded">
+Edit
+</button>
+
+<button onclick="hapus(${d.id})"
+class="bg-red-400 text-white px-3 py-1 rounded">
+Hapus
+</button>
+
+</td>
+
+</tr>
+
+`).join("")
+
+}
+
+function openModal(){
+
+editId=null;
+
+document.getElementById("fNama").value="";
+document.getElementById("fBuku").value="";
+document.getElementById("fPinjam").value="";
+document.getElementById("fKembali").value="";
+
+document.getElementById("modalOverlay").classList.add("active");
+
+}
+
+function closeModal(){
+
+document.getElementById("modalOverlay").classList.remove("active");
+
+}
+
+async function submitForm(){
+
+const body={
+
+nama:document.getElementById("fNama").value,
+buku:document.getElementById("fBuku").value,
+tgl_pinjam:document.getElementById("fPinjam").value,
+tgl_kembali:document.getElementById("fKembali").value
+
+}
+
+await fetch(API,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(body)
+})
+
+closeModal()
+loadData()
+
+}
+
+async function hapus(id){
+
+await fetch(API+"/"+id,{
+method:"DELETE"
+})
+
+loadData()
+
+}
+
+loadData()
+
+</script>
+
+</body>
+</html>
